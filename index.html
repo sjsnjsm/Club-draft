@@ -71,6 +71,7 @@ td span{display:inline-block;border-radius:4px;padding:0 4px;font-weight:700}
 <p id="msg" role="status">빈자리를 눌러 선수를 뽑으세요.</p>
 <div class="board"><span id="ovr"></span><span id="re"></span><span id="best"></span></div>
 <div id="tier"></div>
+<div class="btns" style="margin:0 0 8px"><button id="reset">티어 초기화</button></div>
 <div class="pitch" id="pitch"></div>
 <div class="btns"><button id="all">남은 자리 모두 뽑기</button><button id="new">새 게임</button></div>
 <div class="btns"><input id="name" maxlength="20" placeholder="팀 이름" aria-label="팀 이름"><button id="save">팀 저장</button></div>
@@ -91,7 +92,7 @@ const DATA=[["알렉스 퍼거슨",11,"",["감독"]],["아르센 벵거",11,"",[
 // [이름, 최소 능력치, 확률 비율, 대표색, 글자색, 테두리·배지 색, 최대 능력치]
 const half=(a,b)=>`linear-gradient(135deg,${a} 50%,${b} 50%)`,solid=c=>`linear-gradient(${c},${c})`;
 const RAINBOW="linear-gradient(90deg,#ef4444,#f97316,#eab308,#22c55e,#0ea5e9,#8b5cf6,#ef4444)";
-const T=[["일반",90,1300,"#9ca3af","#111",solid("#9ca3af"),99],["희귀",100,1100,"#a3e635","#111",solid("#a3e635"),109],["초희귀",110,900,"#7dd3fc","#111",solid("#7dd3fc"),119],["유망주",120,700,"#2563eb","#fff",solid("#2563eb"),129],["에픽",130,500,"#9333ea","#fff",solid("#9333ea"),139],["전설",140,400,"#d100d1","#fff",solid("#d100d1"),149],["월드 클래스",150,200,"#ff69b4","#111",solid("#ff69b4"),169],["신화",170,108,"#dc2626","#fff",solid("#dc2626"),199],["레전드",200,58,"#d4af37","#111",solid("#d4af37"),239],["초월",240,18,"#f97316","#111",half("#f97316","#ffd700"),289],["신",290,9,"#8b5cf6","#fff",RAINBOW,350],["비밀",400,5,"#d4af37","#fff",half("#d4af37","#0a0a0a"),400]];
+const T=[["일반",90,24572,"#9ca3af","#111",solid("#9ca3af"),99],["희귀",100,20794,"#a3e635","#111",solid("#a3e635"),109],["초희귀",110,17014,"#7dd3fc","#111",solid("#7dd3fc"),119],["유망주",120,13233,"#2563eb","#fff",solid("#2563eb"),129],["에픽",130,9452,"#9333ea","#fff",solid("#9333ea"),139],["전설",140,7562,"#d100d1","#fff",solid("#d100d1"),149],["월드 클래스",150,3781,"#ff69b4","#111",solid("#ff69b4"),169],["신화",170,2042,"#dc2626","#fff",solid("#dc2626"),199],["레전드",200,1000,"#d4af37","#111",solid("#d4af37"),239],["초월",240,300,"#f97316","#111",half("#f97316","#ffd700"),289],["신",290,150,"#8b5cf6","#fff",RAINBOW,350],["비밀",400,100,"#d4af37","#fff",half("#d4af37","#0a0a0a"),400]];
 // 능력치는 이름으로 정해져서 같은 선수는 항상 같은 값
 const ovrOf=p=>{const t=T[p[1]];let h=0;for(const c of p[0])h=(h*31+c.charCodeAt(0))>>>0;return t[1]+h%(t[6]-t[1]+1)};
 // 비밀·신·초월 전용 소개 문구
@@ -244,13 +245,19 @@ $("all").onclick=()=>act(async()=>{
  apply(await rpc("c_draw_all"));
 });
 $("new").onclick=()=>act(start);
+$("reset").onclick=()=>{
+ const b=$("reset");
+ if(b.textContent=="티어 초기화"){b.textContent="한 번 더 누르면 초기화";setTimeout(()=>b.textContent="티어 초기화",3000);return}
+ b.textContent="티어 초기화";
+ act(async()=>{await rpc("c_reset");best=0;$("promo")?.remove();await start();await load();say("티어와 내 랭킹 기록을 초기화했어요.")});
+};
 $("save").onclick=()=>{
  if(slots.length<11||slots.some(s=>!s.p)){$("msg").textContent="11칸을 모두 채워야 저장할 수 있어요.";return}
  teams.unshift({name:$("name").value.trim()||"내 팀 "+(teams.length+1),ovr:score().toFixed(1),p:slots.map(s=>s.p[0])});
  $("msg").textContent=keep("cteams",JSON.stringify(teams))?"팀을 저장했어요.":"이 브라우저에서는 저장이 유지되지 않아요.";
  $("name").value="";list();showTeam(teams[0].name+" · "+teams[0].ovr,teams[0].p);
 };
-for(let i=0;i<12;i+=4){const tr=el("tr");T.slice(i,i+4).forEach(t=>{const td=el("td"),b=el("span",t[0]);b.style.cssText=`background:${t[3]};color:${t[4]}`;td.append(b,el("br"),(t[2]/TOTAL*100).toFixed(t[2]<100?2:1)+"%");tr.appendChild(td)});$("odds").appendChild(tr)}
+for(let i=0;i<12;i+=4){const tr=el("tr");T.slice(i,i+4).forEach(t=>{const td=el("td"),b=el("span",t[0]);b.style.cssText=`background:${t[3]};color:${t[4]}`;td.append(b,el("br"),(t[2]/TOTAL*100).toFixed(2)+"%");tr.appendChild(td)});$("odds").appendChild(tr)}
 async function load(){
  const top=await db.from("c_ranking").select("*").order("score",{ascending:false}).limit(50);
  const mine=await db.from("c_ranking").select("score").eq("uid",me).maybeSingle();
