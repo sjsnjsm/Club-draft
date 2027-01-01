@@ -108,9 +108,9 @@ const DATA=[["알렉스 퍼거슨",11,"",["감독"]],["아르센 벵거",11,"",[
 // [이름, 최소 능력치, 확률 비율, 대표색, 글자색, 테두리·배지 색, 최대 능력치]
 const half=(a,b)=>`linear-gradient(135deg,${a} 50%,${b} 50%)`,solid=c=>`linear-gradient(${c},${c})`;
 const RAINBOW="linear-gradient(90deg,#ef4444,#f97316,#eab308,#22c55e,#0ea5e9,#8b5cf6,#ef4444)";
-const T=[["일반",90,24572,"#9ca3af","#111",solid("#9ca3af"),99],["희귀",100,20794,"#a3e635","#111",solid("#a3e635"),109],["초희귀",110,17014,"#7dd3fc","#111",solid("#7dd3fc"),119],["유망주",120,13233,"#2563eb","#fff",solid("#2563eb"),129],["에픽",130,9452,"#9333ea","#fff",solid("#9333ea"),139],["전설",140,7562,"#d100d1","#fff",solid("#d100d1"),149],["월드 클래스",150,3781,"#ff69b4","#111",solid("#ff69b4"),169],["신화",170,2042,"#dc2626","#fff",solid("#dc2626"),199],["레전드",200,1000,"#d4af37","#111",solid("#d4af37"),239],["초월",240,300,"#f97316","#111",half("#f97316","#ffd700"),289],["신",380,150,"#8b5cf6","#fff",RAINBOW,380],["비밀",380,100,"#d4af37","#fff",half("#d4af37","#0a0a0a"),380]];
+const T=[["일반",90,24572,"#9ca3af","#111",solid("#9ca3af"),99],["희귀",100,20794,"#a3e635","#111",solid("#a3e635"),109],["초희귀",110,17014,"#7dd3fc","#111",solid("#7dd3fc"),119],["유망주",120,13233,"#2563eb","#fff",solid("#2563eb"),129],["에픽",130,9452,"#9333ea","#fff",solid("#9333ea"),139],["전설",140,7562,"#d100d1","#fff",solid("#d100d1"),149],["월드 클래스",150,3781,"#ff69b4","#111",solid("#ff69b4"),169],["신화",170,2042,"#dc2626","#fff",solid("#dc2626"),199],["레전드",200,1000,"#d4af37","#111",solid("#d4af37"),239],["초월",240,300,"#f97316","#111",half("#f97316","#ffd700"),289],["신",290,150,"#8b5cf6","#fff",RAINBOW,350],["비밀",380,100,"#d4af37","#fff",half("#d4af37","#0a0a0a"),380]];
 // 능력치는 이름으로 정해져서 같은 선수는 항상 같은 값
-const ovrOf=p=>{const t=T[p[1]];let h=0;for(const c of p[0])h=(h*31+c.charCodeAt(0))>>>0;return t[1]+h%(t[6]-t[1]+1)};
+const ovrOf=p=>{if(p[4])return p[4];const t=T[p[1]];let h=0;for(const c of p[0])h=(h*31+c.charCodeAt(0))>>>0;return t[1]+h%(t[6]-t[1]+1)};
 // 비밀·신·초월 전용 소개 문구
 const LINE={"알렉스 퍼거슨":"마지막 1분까지 지배하는 승부사","아르센 벵거":"무패 우승을 설계한 교수","펩 과르디올라":"축구의 판을 다시 짠 전술가","주제 무리뉴":"스스로를 증명한 스페셜 원","카를로 안첼로티":"빅이어가 가장 잘 아는 감독","바비 찰튼":"올드 트래퍼드의 영원한 기사","존 테리":"스탬퍼드 브리지의 캡틴","라울":"베르나베우의 영원한 7번","요한 크루이프":"토털 풋볼의 심장","알레산드로 델 피에로":"토리노의 판타지스타","파올로 말디니":"붉고 검은 유니폼의 영원한 주장","앨런 시어러":"타인사이드가 사랑한 해결사","디에고 마라도나":"나폴리를 일으킨 왼발","펠레":"단 하나뿐인 축구 황제","크리스티아누 호날두":"SIUUU! 끝없는 골 사냥꾼","조지 베스트":"다섯 번째 비틀","세르히오 아구에로":"93분 20초의 기적","디디에 드로그바":"뮌헨의 밤을 뒤집은 해결사","페트르 체흐":"헤드기어를 쓴 철벽","티에리 앙리":"하이버리의 왕","이언 러시":"안필드의 골 기계","스티븐 제라드":"이스탄불의 심장","페르난도 토레스":"질주하는 엘 니뇨","지네딘 지단":"글래스고를 가른 왼발 발리","호나우두":"누구도 막지 못한 페노메노","이케르 카시야스":"골문의 성자","리오넬 메시":"공이 발에 붙은 왼발의 마법사","카를레스 푸욜":"캄 노우의 불꽃 심장","잔루이지 부폰":"세월을 막아선 수문장","안드레아 피를로":"중원의 우아한 지휘자","루드 굴리트":"산 시로의 만능 마에스트로","하비에르 사네티":"지치지 않는 영원한 주장"};
 const TOTAL=T.reduce((a,t)=>a+t[2],0);
@@ -212,9 +212,12 @@ async function act(job){
  busy=false;
 }
 function wait(s){s.el.replaceChildren(el("b","…"),el("span","뽑는 중"))}
-function apply(g){
+// v: 뽑을 때 정해진 능력치(신 등급)
+const withOvr=(p,v)=>v?[p[0],p[1],p[2],p[3],v]:p;
+async function apply(g){
+ const god=(await db.rpc("c_god")).data||{};
  re=g.rerolls;
- slots.forEach((s,i)=>{const n=g.team[i];if(n&&(!s.p||s.p[0]!=n)){s.p=byName.get(n);s.fresh=true}});
+ slots.forEach((s,i)=>{const n=g.team[i];if(n&&(!s.p||s.p[0]!=n)){s.p=withOvr(byName.get(n),god[i]);s.fresh=true}});
  render();
 }
 function board(){
@@ -223,7 +226,7 @@ function board(){
   const d=el("div");d.className="row";
   for(const pos of row){
    const i=slots.length,s={pos,el:el("button")};
-   s.el.onclick=()=>act(async()=>{wait(s);apply(await rpc("c_draw",{slot:i}))});
+   s.el.onclick=()=>act(async()=>{wait(s);await apply(await rpc("c_draw",{slot:i}))});
    slots.push(s);d.appendChild(s.el);
   }
   $("pitch").appendChild(d);
@@ -247,13 +250,13 @@ function face(e,p,pos){
  e.classList.add("pc","g"+k);
  e.replaceChildren(pic,el("b",ovrOf(p)),el("small",pos),el("em",T[k][0]),el("span",p[0]));
 }
-function showTeam(title,names){
+function showTeam(title,names,god={}){
  $("view")?.remove();
  const o=el("div"),pitch=el("div"),x=el("button","닫기");o.id="view";o.setAttribute("role","dialog");o.setAttribute("aria-label",title);pitch.className="pitch";
  let i=0;
  for(const row of F){
   const d=el("div");d.className="row";
-  for(const pos of row){const p=byName.get(names[i++]);if(!p)continue;const c=el("div");card(c,p,pos);d.appendChild(c)}
+  for(const pos of row){const j=i++,b=byName.get(names[j]);if(!b)continue;const p=withOvr(b,god[j]);const c=el("div");card(c,p,pos);d.appendChild(c)}
   pitch.appendChild(d);
  }
  x.onclick=()=>o.remove();o.append(el("h3",title),pitch,x);document.body.appendChild(o);x.focus();
@@ -263,13 +266,13 @@ function list(){
  teams.forEach((t,i)=>{
   const li=el("li"),x=el("button","삭제");
   x.onclick=()=>{if(x.textContent=="삭제"){x.textContent="한 번 더 누르면 삭제";return}teams.splice(i,1);keep("cteams",JSON.stringify(teams));list()};
-  const v=el("button","팀 보기");v.onclick=()=>showTeam(t.name+" · "+t.ovr,t.p);
+  const v=el("button","팀 보기");v.onclick=()=>showTeam(t.name+" · "+t.ovr,t.p,t.god);
   li.append(el("b",t.name+" · "+t.ovr),el("br"),v,x);$("list").appendChild(li);
  });
 }
 $("all").onclick=()=>act(async()=>{
  slots.filter(s=>!s.p).forEach(wait);
- apply(await rpc("c_draw_all"));
+ await apply(await rpc("c_draw_all"));
 });
 $("new").onclick=()=>act(start);
 $("reset").onclick=()=>{
@@ -280,9 +283,9 @@ $("reset").onclick=()=>{
 };
 $("save").onclick=()=>{
  if(slots.length<11||slots.some(s=>!s.p)){$("msg").textContent="11칸을 모두 채워야 저장할 수 있어요.";return}
- teams.unshift({name:$("name").value.trim()||"내 팀 "+(teams.length+1),ovr:score().toFixed(1),p:slots.map(s=>s.p[0])});
+ teams.unshift({name:$("name").value.trim()||"내 팀 "+(teams.length+1),ovr:score().toFixed(1),p:slots.map(s=>s.p[0]),god:Object.fromEntries(slots.flatMap((s,i)=>s.p[4]?[[i,s.p[4]]]:[]))});
  $("msg").textContent=keep("cteams",JSON.stringify(teams))?"팀을 저장했어요.":"이 브라우저에서는 저장이 유지되지 않아요.";
- $("name").value="";list();showTeam(teams[0].name+" · "+teams[0].ovr,teams[0].p);
+ $("name").value="";list();showTeam(teams[0].name+" · "+teams[0].ovr,teams[0].p,teams[0].god);
 };
 for(let i=0;i<12;i+=4){const tr=el("tr");T.slice(i,i+4).forEach(t=>{const td=el("td"),b=el("span",t[0]);b.style.cssText=`background:${t[3]};color:${t[4]}`;td.append(b,el("br"),(t[2]/TOTAL*100).toFixed(2)+"%");tr.appendChild(td)});$("odds").appendChild(tr)}
 async function load(){
@@ -294,7 +297,7 @@ async function load(){
  $("net").textContent=top.data.length?`랭킹 ${top.data.length}팀`:"아직 등록된 팀이 없어요. 첫 번째로 등록해 보세요.";
  top.data.forEach((o,i)=>{
   const v=(+o.score).toFixed(1),li=el("li",`${i+1}위 ${rankOf(+o.score)} ${o.nick}${o.uid==me?" (나)":""} · ${v} `),btn=el("button","팀 보기");
-  btn.onclick=()=>showTeam(`${o.nick}의 팀 · ${v}`,o.p);li.appendChild(btn);$("rank").appendChild(li);
+  btn.onclick=()=>showTeam(`${o.nick}의 팀 · ${v}`,o.p,o.god||{});li.appendChild(btn);$("rank").appendChild(li);
  });
 }
 $("up").onclick=()=>act(async()=>{
